@@ -369,39 +369,59 @@ html, body {
 
 .chat-pane {
   flex: 1;
-  min-width: 360px;
+  min-width: 320px;
   display: flex;
   flex-direction: column;
   height: 100%;
   position: relative;
   background: var(--bg);
+  overflow: hidden;
 }
 
-/* TOPBAR */
+/* TOPBAR (2-LINE RESPONSIVE HEADER) */
 .topbar {
-  height: 52px;
-  padding: 0 14px;
+  padding: 8px 12px;
   border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  background: rgba(12, 13, 17, 0.92);
+  backdrop-filter: blur(8px);
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.topbar-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  background: rgba(12, 13, 17, 0.9);
-  backdrop-filter: blur(8px);
-  flex-shrink: 0;
-}
-
-.topbar-left, .topbar-right {
-  display: flex;
-  align-items: center;
   gap: 8px;
   min-width: 0;
+}
+
+.topbar-row-1 {
+  flex-wrap: nowrap;
+}
+
+.topbar-row-2 {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+
+.topbar-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  margin-left: auto;
 }
 
 .model-picker-group {
   display: flex;
   align-items: center;
   gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .model-select {
@@ -409,11 +429,22 @@ html, body {
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 6px 10px;
+  padding: 5px 9px;
   font-size: 12.5px;
-  max-width: 280px;
+  flex: 1 1 120px;
+  min-width: 0;
+  max-width: 340px;
+  text-overflow: ellipsis;
   outline: none;
   cursor: pointer;
+}
+
+.model-picker-group .btn-chip,
+.preview-toggle-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+  padding: 5px 9px;
+  font-size: 12px;
 }
 
 .model-select:focus { border-color: var(--accent); }
@@ -456,8 +487,8 @@ html, body {
 /* POPOVER */
 .popover {
   position: absolute;
-  top: 56px;
-  right: 16px;
+  top: 84px;
+  right: 14px;
   width: 340px;
   background: var(--bg-panel);
   border: 1px solid var(--border-strong);
@@ -981,12 +1012,13 @@ html, body {
 /* RIGHT PREVIEW PANE */
 .preview-pane {
   width: 48%;
-  min-width: 340px;
+  min-width: 320px;
   background: var(--bg-elev);
   display: flex;
   flex-direction: column;
   height: 100%;
   flex-shrink: 0;
+  overflow: hidden;
 }
 
 .preview-toolbar {
@@ -996,13 +1028,16 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 7px;
+  min-width: 0;
 }
 
 .preview-toolbar-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
 }
 
 .preview-tabs {

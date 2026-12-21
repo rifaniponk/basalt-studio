@@ -82,7 +82,7 @@
       <!-- CHAT PANE -->
       <section id="chat-pane" class="chat-pane">
         <header class="topbar">
-          <div class="topbar-left">
+          <div class="topbar-row topbar-row-1">
             <button id="btn-expand-sidebar" class="icon-btn hidden" title="Show sidebar">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
             </button>
@@ -99,20 +99,14 @@
               </button>
             </div>
 
-            <div class="effort-picker" title="Reasoning effort">
-              <span class="effort-label">Think</span>
-              <select id="effort-select" class="mini-select">
-                <option value="auto">Auto</option>
-                <option value="xhigh">xHigh</option>
-                <option value="high">High</option>
-                <option value="medium">Medium</option>
-                <option value="low">Low</option>
-                <option value="none">Off</option>
-              </select>
-            </div>
+            <button id="btn-toggle-preview" class="btn-chip preview-toggle-btn" title="Toggle Preview Window">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="14" y1="3" x2="14" y2="21"/></svg>
+              <span>Preview</span>
+              <span id="artifact-count-pill" class="count-pill hidden">0</span>
+            </button>
           </div>
 
-          <div class="topbar-right">
+          <div class="topbar-row topbar-row-2">
             <button id="btn-live-stats" class="live-stats-pill" title="Click to open Basalt live dashboard inside app">
               <span id="stats-dot" class="status-dot offline"></span>
               <span class="stat-metric" id="stat-dec-wrap">
@@ -126,17 +120,26 @@
               </span>
               <svg class="stat-open-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 17V9m6 8v-5m-3 5v-3"/></svg>
             </button>
-            <button id="btn-params" class="icon-btn" title="System prompt & sampling parameters">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
-            </button>
-            <button id="btn-open-basalt-ui" class="icon-btn" title="Open Basalt Server UI in built-in preview browser">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-            </button>
-            <button id="btn-toggle-preview" class="btn-chip preview-toggle-btn" title="Toggle Preview Window">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="14" y1="3" x2="14" y2="21"/></svg>
-              <span>Preview</span>
-              <span id="artifact-count-pill" class="count-pill hidden">0</span>
-            </button>
+
+            <div class="topbar-controls">
+              <div class="effort-picker" title="Reasoning effort">
+                <span class="effort-label">Think</span>
+                <select id="effort-select" class="mini-select">
+                  <option value="auto">Auto</option>
+                  <option value="xhigh">xHigh</option>
+                  <option value="high">High</option>
+                  <option value="medium">Medium</option>
+                  <option value="low">Low</option>
+                  <option value="none">Off</option>
+                </select>
+              </div>
+              <button id="btn-params" class="icon-btn sm" title="System prompt &amp; sampling parameters">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+              </button>
+              <button id="btn-open-basalt-ui" class="icon-btn sm" title="Open Basalt Server UI in built-in preview browser">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+              </button>
+            </div>
           </div>
         </header>
 
