@@ -1507,6 +1507,9 @@ html, body {
 .hub-model-card.downloading {
   border-color: rgba(92, 225, 230, 0.45);
 }
+.hub-model-card.installed {
+  border-color: rgba(61, 220, 151, 0.3);
+}
 .hub-model-title-right {
   display: inline-flex;
   align-items: center;

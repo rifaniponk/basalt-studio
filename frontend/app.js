@@ -1290,6 +1290,31 @@ function findActiveDownloadForCatalogModel(m) {
   return repoJobs[0];
 }
 
+function findInstalledCountForCatalogModel(m) {
+  const localModels = state.status?.local_models || [];
+  if (!localModels.length) return 0;
+
+  const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9.]+/g, "-").replace(/^-+|-+$/g, "");
+  const idNorm = norm(m.id);
+  const nameNorm = norm(m.name);
+
+  // Build specific prefixes for accurate matching (including short pack prefixes like Qwen3.8-FN)
+  const prefixes = [idNorm, nameNorm];
+  if (idNorm === "qwen3.8-flash-next") prefixes.push("qwen3.8-fn");
+  if (idNorm === "muse-glimmer-1.5-30b") prefixes.push("muse-glimmer-1.5");
+  if (idNorm === "deepseek-v4.1-flash") prefixes.push("deepseek-v4.1");
+  if (idNorm === "gemma-4-26b-a4b") prefixes.push("gemma-4-26b");
+
+  let count = 0;
+  for (const lm of localModels) {
+    const fn = norm(lm.name || lm.filename);
+    if (prefixes.some((p) => p && fn.includes(p))) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
 function renderHubCatalog() {
   const list = $("hub-catalog-list");
   const prevScroll = list.scrollTop;
@@ -1299,15 +1324,18 @@ function renderHubCatalog() {
     const btn = document.createElement("button");
     const isSelected = state.hubSelectedRepo === m.repo_id && (!state.hubSelectedModel || state.hubSelectedModel.id === m.id);
     const dlJob = findActiveDownloadForCatalogModel(m);
-    btn.className = `hub-model-card ${isSelected ? "active" : ""} ${dlJob ? "downloading" : ""}`;
+    const installedCount = findInstalledCountForCatalogModel(m);
+    btn.className = `hub-model-card ${isSelected ? "active" : ""} ${dlJob ? "downloading" : installedCount > 0 ? "installed" : ""}`;
     const hasVision = (m.input || []).includes("image");
     const hasVideo = (m.input || []).includes("video");
     const recKv = (m.recommend?.kv || [])[0];
+    const dlLabel = installedCount > 1 ? `✓ ${installedCount} Downloaded` : "✓ Downloaded";
     btn.innerHTML = `
       <div class="hub-model-title">
         <span>${escapeHtml(m.name)}</span>
         <span class="hub-model-title-right">
           ${dlJob ? `<span class="hub-badge downloading-pill">⬇ ${dlJob.percent.toFixed(1)}%</span>` : ""}
+          ${installedCount > 0 ? `<span class="hub-badge green">${dlLabel}</span>` : ""}
           ${m.successor ? `<span class="hub-badge amber">Older</span>` : ""}
         </span>
       </div>
