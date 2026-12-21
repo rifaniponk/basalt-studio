@@ -100,6 +100,10 @@
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                 <span id="hub-btn-label">Models</span>
               </button>
+              <button id="btn-open-api" class="btn-chip" title="Show local API endpoint &amp; API key for AI agents">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+                <span>API</span>
+              </button>
             </div>
 
             <button id="btn-toggle-preview" class="btn-chip preview-toggle-btn" title="Toggle Preview Window">
@@ -574,6 +578,72 @@
           <div class="engine-info-label">Latest Release Highlights</div>
           <pre id="eng-release-notes" class="eng-release-notes"></pre>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- API ENDPOINT & KEY MODAL -->
+  <div id="api-modal" class="modal-backdrop hidden">
+    <div class="modal modal-api">
+      <div class="modal-header">
+        <div class="hub-header-left">
+          <h2>Local Agent API Endpoint</h2>
+          <span id="api-modal-status" class="hub-badge">Offline</span>
+        </div>
+        <button id="btn-close-api-modal" class="icon-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="api-fields">
+          <div class="api-field-row">
+            <label class="api-field-label">OpenAI Base URL <span class="api-field-hint">(Codex, Cline, OpenCode, Cursor, OpenAI SDK)</span></label>
+            <div class="copy-input-group">
+              <input id="api-openai-url" type="text" readonly />
+              <button class="btn-chip sm" data-copy-target="api-openai-url">Copy</button>
+            </div>
+          </div>
+
+          <div class="api-field-row">
+            <label class="api-field-label">Anthropic Base URL <span class="api-field-hint">(Claude Code, Anthropic SDK)</span></label>
+            <div class="copy-input-group">
+              <input id="api-anthropic-url" type="text" readonly />
+              <button class="btn-chip sm" data-copy-target="api-anthropic-url">Copy</button>
+            </div>
+          </div>
+
+          <div class="api-field-row">
+            <label class="api-field-label">Model ID</label>
+            <div class="copy-input-group">
+              <input id="api-model-id" type="text" readonly />
+              <button class="btn-chip sm" data-copy-target="api-model-id">Copy</button>
+            </div>
+          </div>
+
+          <div class="api-field-row">
+            <label class="api-field-label">API Key <span id="api-key-source" class="api-field-hint"></span></label>
+            <div class="copy-input-group">
+              <input id="api-key-val" type="password" readonly />
+              <button id="btn-toggle-api-key" class="btn-chip sm">Show</button>
+              <button id="btn-copy-api-key" class="btn-primary sm">Copy Key</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="api-snippets-box">
+          <div class="api-snippets-header">
+            <div class="preview-tabs">
+              <button class="preview-tab active" data-api-tab="openai">OpenAI / Env</button>
+              <button class="preview-tab" data-api-tab="anthropic">Claude Code</button>
+              <button class="preview-tab" data-api-tab="json">JSON</button>
+              <button class="preview-tab" data-api-tab="curl">cURL</button>
+            </div>
+            <button id="btn-copy-api-snippet" class="btn-chip sm">Copy Snippet</button>
+          </div>
+          <pre id="api-snippet-code" class="api-snippet-code"></pre>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-copy-api-all" class="btn-primary">Copy All Details</button>
+        <button id="btn-done-api-modal" class="btn-chip">Close</button>
       </div>
     </div>
   </div>

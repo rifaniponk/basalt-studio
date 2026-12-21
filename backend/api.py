@@ -124,6 +124,63 @@ async def basalt_status() -> dict[str, Any]:
     return await basalt.probe_status()
 
 
+@app.get("/api/basalt/connection")
+async def basalt_connection() -> dict[str, Any]:
+    """Return local endpoint URLs, active model ID, and API key for connecting local AI agents."""
+    import asyncio
+
+    s = settings_store.get()
+    host = str(s.get("host") or "127.0.0.1")
+    port = int(s.get("port") or 9191)
+
+    # Fast TCP check (<=150ms) so the modal opens instantaneously even when Basalt is offline
+    port_open = False
+    try:
+        _, writer = await asyncio.wait_for(asyncio.open_connection(host, port), timeout=0.15)
+        writer.close()
+        try:
+            await writer.wait_closed()
+        except Exception:
+            pass
+        port_open = True
+    except Exception:
+        port_open = False
+
+    st = await basalt.probe_status() if port_open else {"online": False, "state": "offline", "active_model": "", "local_models": basalt.discover_local_models()}
+    base = basalt.base_url().rstrip("/")
+    api_key = settings_store.read_api_key()
+    if s.get("api_key_override"):
+        key_source = "override"
+    elif api_key:
+        key_source = "file"
+    else:
+        key_source = "none"
+
+    active_model = st.get("active_model") or ""
+    if not active_model:
+        sel = s.get("selected_model_path") or ""
+        if sel:
+            active_model = Path(sel).stem
+        elif st.get("local_models"):
+            active_model = st["local_models"][0]["name"]
+
+    return {
+        "online": bool(st.get("online")),
+        "state": st.get("state") or "offline",
+        "base_url": base,
+        "openai_base_url": f"{base}/v1",
+        "anthropic_base_url": base,
+        "chat_completions_url": f"{base}/v1/chat/completions",
+        "messages_url": f"{base}/v1/messages",
+        "models_url": f"{base}/v1/models",
+        "active_model": active_model,
+        "api_key": api_key,
+        "api_key_source": key_source,
+        "api_key_file": s.get("api_key_file") or "",
+        "max_context": int(s.get("max_context") or 0),
+    }
+
+
 @app.post("/api/basalt/start")
 def basalt_start(req: BasaltStartRequest) -> dict[str, Any]:
     try:

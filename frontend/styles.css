@@ -2025,3 +2025,85 @@ html, body {
   color: var(--text-dim);
   white-space: pre-wrap;
 }
+
+/* API ENDPOINT & KEY MODAL */
+.modal-api {
+  width: 640px;
+  max-width: 94vw;
+}
+
+.api-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.api-field-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.api-field-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.api-field-hint {
+  font-weight: 400;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-left: 4px;
+}
+
+.copy-input-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.copy-input-group input {
+  flex: 1;
+  min-width: 0;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  outline: none;
+}
+
+.copy-input-group input:focus {
+  border-color: var(--accent);
+}
+
+.api-snippets-box {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.api-snippets-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.api-snippet-code {
+  margin: 0;
+  padding: 12px 14px;
+  background: #0b0d12;
+  color: #cfe0ff;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.55;
+  overflow-x: auto;
+  white-space: pre;
+}

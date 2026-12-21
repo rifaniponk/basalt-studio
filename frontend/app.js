@@ -37,6 +37,9 @@ const state = {
   engineModalOpen: false,
   engineBannerDismissed: false,
   engineJobPollTimer: null,
+  apiConn: null,
+  apiTab: "openai",
+  apiKeyVisible: false,
 };
 
 // ---------- Helpers ----------
@@ -1888,6 +1891,116 @@ function startEngineJobPolling() {
   }, 600);
 }
 
+// ---------- Local Agent API Endpoint & Key Modal ----------
+async function openApiModal() {
+  $("api-modal").classList.remove("hidden");
+  state.apiKeyVisible = false;
+  $("api-key-val").type = "password";
+  $("btn-toggle-api-key").textContent = "Show";
+  try {
+    const conn = await api("/api/basalt/connection");
+    state.apiConn = conn;
+    renderApiModal(conn);
+  } catch (err) {
+    toast(`Failed to load endpoint info: ${err.message}`, "error");
+  }
+}
+
+function closeApiModal() {
+  $("api-modal").classList.add("hidden");
+}
+
+function renderApiModal(conn) {
+  if (!conn) return;
+  const pill = $("api-modal-status");
+  if (conn.online) {
+    pill.textContent = `Online · ${conn.state}`;
+    pill.className = "hub-badge green";
+  } else {
+    pill.textContent = "Offline (start Basalt to serve)";
+    pill.className = "hub-badge amber";
+  }
+
+  $("api-openai-url").value = conn.openai_base_url || "";
+  $("api-anthropic-url").value = conn.anthropic_base_url || "";
+  $("api-model-id").value = conn.active_model || "";
+
+  const keyInput = $("api-key-val");
+  const keySrc = $("api-key-source");
+  if (conn.api_key) {
+    keyInput.value = conn.api_key;
+    keyInput.placeholder = "";
+    keySrc.textContent = conn.api_key_source === "override" ? "(from Settings override)" : `(from ${conn.api_key_file})`;
+  } else {
+    keyInput.value = "";
+    keyInput.placeholder = "No API key configured (open on localhost)";
+    keySrc.textContent = "(not required)";
+  }
+
+  renderApiSnippet();
+}
+
+function buildApiSnippet(tab, maskKey = true) {
+  const c = state.apiConn || {};
+  const key = c.api_key ? (maskKey && !state.apiKeyVisible ? "<YOUR_API_KEY>" : c.api_key) : "not-needed";
+  const model = c.active_model || "default";
+  const oai = c.openai_base_url || "http://127.0.0.1:9191/v1";
+  const anth = c.anthropic_base_url || "http://127.0.0.1:9191";
+
+  if (tab === "anthropic") {
+    return [
+      "# PowerShell (Claude Code / Anthropic SDK)",
+      `$env:ANTHROPIC_BASE_URL = "${anth}"`,
+      `$env:ANTHROPIC_API_KEY  = "${key}"`,
+      `$env:ANTHROPIC_MODEL    = "${model}"`,
+    ].join("\n");
+  }
+  if (tab === "json") {
+    return JSON.stringify(
+      {
+        openai_base_url: oai,
+        anthropic_base_url: anth,
+        api_key: key,
+        model,
+      },
+      null,
+      2
+    );
+  }
+  if (tab === "curl") {
+    const authLine = c.api_key ? `  -H "Authorization: Bearer ${key}" \\\n` : "";
+    return (
+      `curl ${oai}/chat/completions \\\n` +
+      `  -H "Content-Type: application/json" \\\n` +
+      authLine +
+      `  -d '{"model":"${model}","messages":[{"role":"user","content":"Hello!"}]}'`
+    );
+  }
+  // Default: openai env
+  return [
+    "# PowerShell (OpenAI-compatible agents: Codex, OpenCode, Cline, SDK)",
+    `$env:OPENAI_BASE_URL = "${oai}"`,
+    `$env:OPENAI_API_KEY  = "${key}"`,
+    `$env:OPENAI_MODEL    = "${model}"`,
+  ].join("\n");
+}
+
+function renderApiSnippet() {
+  document.querySelectorAll("[data-api-tab]").forEach((b) => {
+    b.classList.toggle("active", b.dataset.apiTab === state.apiTab);
+  });
+  $("api-snippet-code").textContent = buildApiSnippet(state.apiTab, true);
+}
+
+async function copyWithFeedback(text, btn, defaultLabel = "Copy") {
+  await navigator.clipboard.writeText(text);
+  if (btn) {
+    btn.textContent = "Copied!";
+    setTimeout(() => (btn.textContent = defaultLabel), 1400);
+  }
+  toast("Copied to clipboard", "success");
+}
+
 // ---------- Splitter Resize ----------
 function initSplitter() {
   const splitter = $("splitter");
@@ -2124,6 +2237,49 @@ function wireEvents() {
   // Model Hub modal
   $("btn-open-hub").addEventListener("click", () => openHubModal("browse"));
   $("btn-close-hub").addEventListener("click", closeHubModal);
+
+  // API Endpoint & Key modal
+  $("btn-open-api").addEventListener("click", openApiModal);
+  $("btn-close-api-modal").addEventListener("click", closeApiModal);
+  $("btn-done-api-modal").addEventListener("click", closeApiModal);
+  $("btn-toggle-api-key").addEventListener("click", () => {
+    state.apiKeyVisible = !state.apiKeyVisible;
+    $("api-key-val").type = state.apiKeyVisible ? "text" : "password";
+    $("btn-toggle-api-key").textContent = state.apiKeyVisible ? "Hide" : "Show";
+    renderApiSnippet();
+  });
+  $("btn-copy-api-key").addEventListener("click", (e) => {
+    const k = state.apiConn?.api_key || "";
+    if (!k) return toast("No API key configured", "info");
+    copyWithFeedback(k, e.currentTarget, "Copy Key");
+  });
+  document.querySelectorAll("[data-copy-target]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const val = $(btn.dataset.copyTarget)?.value || "";
+      copyWithFeedback(val, btn, "Copy");
+    });
+  });
+  document.querySelectorAll("[data-api-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.apiTab = btn.dataset.apiTab;
+      renderApiSnippet();
+    });
+  });
+  $("btn-copy-api-snippet").addEventListener("click", (e) => {
+    // Always copy real key into clipboard so user can paste directly into terminal/agent!
+    const text = buildApiSnippet(state.apiTab, false);
+    copyWithFeedback(text, e.currentTarget, "Copy Snippet");
+  });
+  $("btn-copy-api-all").addEventListener("click", (e) => {
+    const c = state.apiConn || {};
+    const summary = [
+      `OpenAI Base URL: ${c.openai_base_url || ""}`,
+      `Anthropic Base URL: ${c.anthropic_base_url || ""}`,
+      `Model: ${c.active_model || ""}`,
+      `API Key: ${c.api_key || "(none)"}`,
+    ].join("\n");
+    copyWithFeedback(summary, e.currentTarget, "Copy All Details");
+  });
   document.querySelectorAll("[data-hub-tab]").forEach((btn) => {
     btn.addEventListener("click", () => switchHubTab(btn.dataset.hubTab));
   });
