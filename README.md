@@ -40,12 +40,30 @@ Built with **Python**, **FastAPI**, and **Microsoft Edge WebView2** (`pywebview`
 
 ---
 
-## Setup
+## Download (Windows x64)
+
+Download the standalone executable from **[GitHub Releases](https://github.com/rifaniponk/basalt-studio/releases/latest)** (`BasaltStudio-vX.Y.Z-windows-x64.exe`) and double-click it — **no Python, `uv`, or manual Basalt setup required**.
+
+1. Run `BasaltStudio.exe`
+2. Click **Install Basalt** in the top banner to automatically download & configure the latest Basalt engine
+3. Click **Models** to download a `.basalt` model from Hugging Face
+4. Start chatting and previewing generated apps live!
+
+---
+
+## Setup from Source
 
 ```powershell
-git clone <your-repo-url> basalt-wrapper
-cd basalt-wrapper
+git clone https://github.com/rifaniponk/basalt-studio.git
+cd basalt-studio
 uv sync
+```
+
+To build the standalone `.exe` yourself:
+
+```powershell
+uv sync --group build
+.\.venv\Scripts\pyinstaller.exe --clean --noconfirm BasaltStudio.spec
 ```
 
 ---

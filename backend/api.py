@@ -27,7 +27,7 @@ basalt = BasaltManager(settings_store)
 model_hub = ModelHub(settings_store)
 engine_updater = EngineUpdater(settings_store, basalt)
 
-app = FastAPI(title="Basalt Studio", version="0.1.0")
+app = FastAPI(title="Basalt Studio", version="0.0.1")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],

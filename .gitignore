@@ -3,6 +3,8 @@
 __pycache__/
 *.py[cod]
 *.egg-info/
+build/
+dist/
 
 # Local user data, managed engine binaries, conversations, previews, logs, and settings
 data/

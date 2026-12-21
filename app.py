@@ -12,7 +12,13 @@ import traceback
 import webbrowser
 from pathlib import Path
 
-APP_ROOT = Path(__file__).resolve().parent
+if getattr(sys, "frozen", False):
+    BUNDLE_ROOT = Path(getattr(sys, "_MEIPASS", Path(sys.executable).resolve().parent))
+    APP_ROOT = Path(sys.executable).resolve().parent
+else:
+    BUNDLE_ROOT = Path(__file__).resolve().parent
+    APP_ROOT = BUNDLE_ROOT
+
 DATA_DIR = APP_ROOT / "data"
 APP_LOG_PATH = DATA_DIR / "app.log"
 
@@ -124,7 +130,7 @@ def main() -> None:
             except Exception:
                 pass
 
-        icon_path = APP_ROOT / "assets" / "basalt-studio.ico"
+        icon_path = BUNDLE_ROOT / "assets" / "basalt-studio.ico"
         window = webview.create_window(
             "Basalt Studio",
             url=url,

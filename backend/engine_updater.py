@@ -289,10 +289,40 @@ class EngineUpdater:
                 return str(p)
         return None
 
+    def _ensure_uv_exe(self) -> str | None:
+        existing = self._find_uv_exe()
+        if existing:
+            return existing
+        # Auto-fetch standalone uv.exe into data/tools/uv/ so frozen binary users need zero Python/uv preinstalled
+        arch = detect_windows_arch()
+        triple = "aarch64-pc-windows-msvc" if arch == "arm64" else "x86_64-pc-windows-msvc"
+        uv_ver = "0.12.19"
+        tools_dir = DATA_DIR / "tools" / f"uv-{uv_ver}"
+        uv_exe = tools_dir / "uv.exe"
+        if uv_exe.is_file():
+            return str(uv_exe)
+        url = f"https://github.com/astral-sh/uv/releases/download/{uv_ver}/uv-{triple}.zip"
+        self._log(f"uv not found on PATH; downloading standalone uv {uv_ver}...")
+        tools_dir.mkdir(parents=True, exist_ok=True)
+        zip_p = tools_dir / f"uv-{triple}.zip"
+        try:
+            with httpx.Client(timeout=60.0, follow_redirects=True) as client:
+                r = client.get(url, headers={"User-Agent": "BasaltStudio/0.0.1"})
+                r.raise_for_status()
+                zip_p.write_bytes(r.content)
+            with zipfile.ZipFile(zip_p, "r") as zf:
+                zf.extractall(tools_dir)
+            zip_p.unlink(missing_ok=True)
+            for candidate in tools_dir.rglob("uv.exe"):
+                return str(candidate)
+        except Exception as exc:
+            self._log(f"Warning: could not auto-download uv: {exc}")
+        return None
+
     def _setup_python_env(self, target_dir: Path) -> None:
-        """Create/sync .venv inside the Basalt folder using uv (or fallback to venv+pip)."""
+        """Create/sync .venv inside the Basalt folder using uv (auto-downloaded if missing)."""
         self._update_job(stage="Setting up Basalt Python environment (.venv)...", percent=86.0)
-        uv_exe = self._find_uv_exe()
+        uv_exe = self._ensure_uv_exe()
         if uv_exe and (target_dir / "pyproject.toml").is_file():
             self._log(f"Running: {uv_exe} sync --locked --inexact")
             rc, out = self._run_quiet(
@@ -306,6 +336,9 @@ class EngineUpdater:
             if rc == 0:
                 return
             self._log(f"uv sync exited with {rc}, falling back to pip...")
+
+        if getattr(os.sys, "frozen", False):
+            raise RuntimeError("Could not set up Basalt's Python environment via uv. Please check internet connection or install uv.")
 
         # Fallback: create .venv with current Python and install dependencies from pyproject.toml or requirements.txt
         venv_dir = target_dir / ".venv"

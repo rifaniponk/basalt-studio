@@ -2,17 +2,27 @@
 from __future__ import annotations
 
 import json
+import sys
 import threading
 from pathlib import Path
 from typing import Any
 
-APP_ROOT = Path(__file__).resolve().parent.parent
+# When frozen with PyInstaller, bundled read-only assets live in sys._MEIPASS,
+# while writable user data (data/, engine/, models/) lives beside the executable.
+if getattr(sys, "frozen", False):
+    BUNDLE_ROOT = Path(getattr(sys, "_MEIPASS", Path(sys.executable).resolve().parent))
+    APP_ROOT = Path(sys.executable).resolve().parent
+else:
+    BUNDLE_ROOT = Path(__file__).resolve().parent.parent
+    APP_ROOT = BUNDLE_ROOT
+
 DATA_DIR = APP_ROOT / "data"
 CONVERSATIONS_JSON_DIR = DATA_DIR / "conversations"
 PREVIEWS_DIR = DATA_DIR / "previews"
 DB_PATH = DATA_DIR / "conversations.db"
 SETTINGS_PATH = DATA_DIR / "settings.json"
-FRONTEND_DIR = APP_ROOT / "frontend"
+FRONTEND_DIR = BUNDLE_ROOT / "frontend"
+ASSETS_DIR = BUNDLE_ROOT / "assets"
 
 DEFAULT_SYSTEM_PROMPT = (
     "You are a helpful, skilled AI assistant running locally via Basalt. "
