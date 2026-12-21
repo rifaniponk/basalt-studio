@@ -1,0 +1,30 @@
+# Python environment & caches
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Local user data, conversations, previews, logs, and settings (may contain API keys / HF tokens)
+data/
+*.log
+*.db
+*.db-shm
+*.db-wal
+
+# Secrets & environment files
+.env
+.env.*
+api-key.txt
+*.key
+
+# Model weights & partial downloads
+*.basalt
+*.part
+*.gguf
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

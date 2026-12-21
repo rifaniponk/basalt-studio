@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Basalt Studio</title>
+  <link rel="icon" type="image/png" href="/static/favicon.png" />
+  <link rel="stylesheet" href="/vendor/github-dark.min.css" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script src="/vendor/marked.min.js"></script>
+  <script src="/vendor/highlight.min.js"></script>
+  <script src="/vendor/mermaid.min.js"></script>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- LEFT SIDEBAR -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-logo" aria-hidden="true">
+            <svg viewBox="0 0 28 28" width="22" height="22" fill="none">
+              <polygon points="14,2 25,8.2 25,19.8 14,26 3,19.8 3,8.2" stroke="url(#bgrad)" stroke-width="2" fill="rgba(124,140,255,0.12)"/>
+              <polygon points="14,7 20.5,10.8 20.5,17.2 14,21 7.5,17.2 7.5,10.8" fill="url(#bgrad)" opacity="0.88"/>
+              <defs>
+                <linearGradient id="bgrad" x1="3" y1="2" x2="25" y2="26" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#8ea2ff"/>
+                  <stop offset="1" stop-color="#5ce1e6"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <span class="brand-name">Basalt Studio</span>
+            <span class="brand-sub">Local Blackwell Workspace</span>
+          </div>
+        </div>
+        <button id="btn-collapse-sidebar" class="icon-btn" title="Collapse sidebar">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        </button>
+      </div>
+
+      <div class="sidebar-actions">
+        <button id="btn-new-chat" class="btn-primary full-width">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>New Chat</span>
+        </button>
+        <div class="search-box">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="search-conversations" type="text" placeholder="Search conversations..." autocomplete="off" />
+        </div>
+      </div>
+
+      <div id="conversation-list" class="conversation-list"></div>
+
+      <!-- BASALT ENGINE STATUS CARD -->
+      <div class="engine-card">
+        <div class="engine-card-top">
+          <div class="engine-status-wrap">
+            <span id="engine-dot" class="status-dot offline"></span>
+            <span id="engine-status-text" class="engine-status-text">Offline</span>
+          </div>
+          <span id="engine-speed-badge" class="engine-speed hidden">0 t/s</span>
+        </div>
+        <div id="engine-model-label" class="engine-model-label" title="">No model active</div>
+        <div class="engine-card-btns">
+          <button id="btn-engine-toggle" class="btn-engine-start">Start Basalt</button>
+          <button id="btn-engine-sleep" class="icon-btn subtle" title="Sleep / Wake GPU" disabled>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+          <button id="btn-toggle-logs" class="icon-btn subtle" title="Engine Console Logs">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          </button>
+          <button id="btn-open-settings" class="icon-btn subtle" title="Settings">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE (CHAT + RESIZABLE PREVIEW) -->
+    <main class="workspace">
+      <!-- CHAT PANE -->
+      <section id="chat-pane" class="chat-pane">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button id="btn-expand-sidebar" class="icon-btn hidden" title="Show sidebar">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+            </button>
+
+            <div class="model-picker-group">
+              <select id="model-select" class="model-select" title="Select local Basalt model"></select>
+              <button id="btn-launch-model" class="btn-chip" title="Launch or switch Basalt to selected model">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                <span>Load</span>
+              </button>
+              <button id="btn-open-hub" class="btn-chip hub-btn" title="Browse &amp; download Basalt models from Hugging Face">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span id="hub-btn-label">Models</span>
+              </button>
+            </div>
+
+            <div class="effort-picker" title="Reasoning effort">
+              <span class="effort-label">Think</span>
+              <select id="effort-select" class="mini-select">
+                <option value="auto">Auto</option>
+                <option value="xhigh">xHigh</option>
+                <option value="high">High</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+                <option value="none">Off</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="topbar-right">
+            <button id="btn-live-stats" class="live-stats-pill" title="Click to open Basalt live dashboard inside app">
+              <span id="stats-dot" class="status-dot offline"></span>
+              <span class="stat-metric" id="stat-dec-wrap">
+                <span class="stat-k">DEC</span>
+                <span class="stat-v" id="stat-dec-val">—</span>
+              </span>
+              <span class="stat-sep"></span>
+              <span class="stat-metric" id="stat-pre-wrap">
+                <span class="stat-k">PRE</span>
+                <span class="stat-v" id="stat-pre-val">—</span>
+              </span>
+              <svg class="stat-open-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 17V9m6 8v-5m-3 5v-3"/></svg>
+            </button>
+            <button id="btn-params" class="icon-btn" title="System prompt & sampling parameters">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+            </button>
+            <button id="btn-open-basalt-ui" class="icon-btn" title="Open Basalt Server UI in built-in preview browser">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            </button>
+            <button id="btn-toggle-preview" class="btn-chip preview-toggle-btn" title="Toggle Preview Window">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="14" y1="3" x2="14" y2="21"/></svg>
+              <span>Preview</span>
+              <span id="artifact-count-pill" class="count-pill hidden">0</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- SAMPLING / SYSTEM PROMPT POPOVER -->
+        <div id="params-popover" class="popover hidden">
+          <div class="popover-header">
+            <span>Chat Parameters</span>
+            <button id="btn-close-params" class="icon-btn sm">&times;</button>
+          </div>
+          <div class="popover-body">
+            <label class="field">
+              <span>System Prompt</span>
+              <textarea id="input-system-prompt" rows="4" placeholder="System instructions for this chat..."></textarea>
+            </label>
+            <div class="field-row">
+              <label class="field">
+                <span>Temperature <strong id="val-temp">0.7</strong></span>
+                <input id="input-temp" type="range" min="0" max="2" step="0.05" value="0.7" />
+              </label>
+              <label class="field">
+                <span>Top P <strong id="val-top-p">0.95</strong></span>
+                <input id="input-top-p" type="range" min="0.05" max="1" step="0.05" value="0.95" />
+              </label>
+            </div>
+            <label class="field">
+              <span>Max Tokens</span>
+              <input id="input-max-tokens" type="number" min="256" max="262144" step="256" value="16384" />
+            </label>
+          </div>
+        </div>
+
+        <!-- MESSAGES AREA -->
+        <div id="messages-scroll" class="messages-scroll">
+          <div id="empty-state" class="empty-state">
+            <div class="empty-hero">
+              <div class="hero-badge">Local Inference · Instant Live Preview</div>
+              <h1>What would you like to build?</h1>
+              <p>Chat with your local Basalt models. Generate interactive web apps, SVG graphics, Mermaid diagrams, or documents — and preview them live side-by-side.</p>
+            </div>
+            <div id="offline-banner" class="offline-banner hidden">
+              <div class="offline-banner-info">
+                <strong>Basalt engine is currently offline</strong>
+                <span id="offline-banner-sub">Start Basalt to begin chatting locally on your GPU.</span>
+              </div>
+              <button id="btn-banner-start" class="btn-primary">Start Basalt Now</button>
+            </div>
+            <div class="starter-grid">
+              <button class="starter-card" data-prompt="Build a sleek interactive Pomodoro focus timer and task tracker as a single self-contained HTML page with dark glassmorphism UI, smooth SVG progress ring, sound notification, and localStorage persistence.">
+                <div class="starter-icon">⚡</div>
+                <div class="starter-title">Interactive Web App</div>
+                <div class="starter-desc">Build a glassmorphic Pomodoro &amp; task tracker with live preview</div>
+              </button>
+              <button class="starter-card" data-prompt="Create a playable retro neon brick-breaker game in a single self-contained HTML/Canvas file with smooth 60fps physics, particle effects, combo scoring, and keyboard/mouse controls.">
+                <div class="starter-icon">🎮</div>
+                <div class="starter-title">Playable Canvas Game</div>
+                <div class="starter-desc">Generate and play a neon brick-breaker right inside Preview</div>
+              </button>
+              <button class="starter-card" data-prompt="Create a detailed Mermaid architecture diagram showing a local AI inference stack with an RTX 5080 GPU, Basalt Engine, KV Cache, MoE Expert RAM Tier, FastAPI Bridge, SQLite Storage, and Live Preview Browser.">
+                <div class="starter-icon">🗺️</div>
+                <div class="starter-title">Mermaid Architecture</div>
+                <div class="starter-desc">Visualize system architecture rendered live as an SVG diagram</div>
+              </button>
+              <button class="starter-card" data-prompt="Design a crisp animated geometric SVG emblem for a local AI engine called Basalt, using dark obsidian gradients, glowing cyan-indigo accents, and subtle pulsing facets.">
+                <div class="starter-icon">✨</div>
+                <div class="starter-title">Animated SVG Design</div>
+                <div class="starter-desc">Create crisp vector art with live checkerboard preview</div>
+              </button>
+            </div>
+          </div>
+
+          <div id="messages-list" class="messages-list"></div>
+        </div>
+
+        <!-- COMPOSER -->
+        <div class="composer-wrap">
+          <div id="attachments-bar" class="attachments-bar hidden"></div>
+          <div class="composer-box">
+            <input id="file-input" type="file" accept="image/*" multiple class="hidden" />
+            <button id="btn-attach" class="icon-btn composer-icon" title="Attach image (for Basalt vision)">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+            </button>
+            <textarea id="chat-input" rows="1" placeholder="Message Basalt... (Enter to send, Shift+Enter for newline, paste images)"></textarea>
+            <button id="btn-send" class="btn-send" title="Send message">
+              <svg id="icon-send" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+              <svg id="icon-stop" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+            </button>
+          </div>
+          <div class="composer-hint">
+            <span>All chats &amp; previews saved locally in <code>data/</code></span>
+            <span id="live-gen-status"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- DRAG SPLITTER -->
+      <div id="splitter" class="splitter hidden" title="Drag to resize preview"></div>
+
+      <!-- RIGHT BUILT-IN PREVIEW WINDOW / BROWSER -->
+      <section id="preview-pane" class="preview-pane hidden">
+        <div class="preview-toolbar">
+          <div class="preview-toolbar-top">
+            <div class="preview-tabs">
+              <button class="preview-tab active" data-tab="render">Preview</button>
+              <button class="preview-tab" data-tab="code">Code</button>
+              <button class="preview-tab" data-tab="console">
+                Console <span id="console-badge" class="console-badge hidden">0</span>
+              </button>
+            </div>
+
+            <select id="artifact-select" class="artifact-select" title="Switch generated artifact"></select>
+
+            <div class="preview-actions">
+              <div class="viewport-group" title="Responsive viewport">
+                <button class="vp-btn active" data-vp="desktop" title="Desktop">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                </button>
+                <button class="vp-btn" data-vp="tablet" title="Tablet (768px)">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+                </button>
+                <button class="vp-btn" data-vp="mobile" title="Mobile (390px)">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+                </button>
+              </div>
+              <button id="btn-preview-download" class="icon-btn sm" title="Download artifact file">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              </button>
+              <button id="btn-preview-external" class="icon-btn sm" title="Open in external browser">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+              </button>
+              <button id="btn-preview-expand" class="icon-btn sm" title="Expand / Restore preview width">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+              </button>
+              <button id="btn-preview-close" class="icon-btn sm" title="Close preview pane">&times;</button>
+            </div>
+          </div>
+
+          <!-- BUILT-IN BROWSER ADDRESS BAR -->
+          <div class="browser-bar">
+            <button id="btn-preview-reload" class="icon-btn sm" title="Reload preview">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            </button>
+            <input id="preview-url-input" class="browser-url" type="text" placeholder="Artifact preview or enter any URL (e.g. http://127.0.0.1:9191)..." />
+            <button id="btn-preview-go" class="btn-chip sm">Go</button>
+          </div>
+        </div>
+
+        <div class="preview-body">
+          <!-- RENDER STAGE -->
+          <div id="preview-render-view" class="preview-stage">
+            <div id="preview-empty" class="preview-empty">
+              <div class="preview-empty-icon">🪟</div>
+              <h3>Built-in Live Preview</h3>
+              <p>Generate HTML, SVG, Mermaid diagrams, React components, or click <strong>Preview</strong> on any code block in chat to render it here instantly — or type any local URL above.</p>
+            </div>
+            <div id="preview-frame-wrap" class="preview-frame-wrap hidden">
+              <iframe id="preview-iframe" class="preview-iframe" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-downloads"></iframe>
+            </div>
+          </div>
+
+          <!-- CODE EDITOR VIEW -->
+          <div id="preview-code-view" class="preview-code-view hidden">
+            <div class="code-editor-bar">
+              <span id="code-editor-meta" class="code-editor-meta">No artifact selected</span>
+              <div class="code-editor-btns">
+                <button id="btn-code-copy" class="btn-chip sm">Copy</button>
+                <button id="btn-code-apply" class="btn-primary sm">Save &amp; Run</button>
+              </div>
+            </div>
+            <textarea id="preview-code-editor" class="code-editor" spellcheck="false"></textarea>
+          </div>
+
+          <!-- CONSOLE VIEW -->
+          <div id="preview-console-view" class="preview-console-view hidden">
+            <div class="code-editor-bar">
+              <span class="code-editor-meta">Preview Browser Console</span>
+              <button id="btn-console-clear" class="btn-chip sm">Clear</button>
+            </div>
+            <div id="preview-console-list" class="console-list"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ENGINE CONSOLE DRAWER -->
+  <div id="logs-drawer" class="logs-drawer hidden">
+    <div class="logs-header">
+      <div class="logs-title">
+        <span>Basalt Engine Console</span>
+        <span id="logs-pid" class="logs-pid"></span>
+      </div>
+      <div class="logs-actions">
+        <button id="btn-run-doctor" class="btn-chip sm">Run basalt doctor</button>
+        <button id="btn-clear-logs" class="btn-chip sm">Clear</button>
+        <button id="btn-close-logs" class="icon-btn sm">&times;</button>
+      </div>
+    </div>
+    <pre id="logs-output" class="logs-output"></pre>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settings-modal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Basalt Studio Settings</h2>
+        <button id="btn-close-settings" class="icon-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="settings-section">
+          <h3>Basalt Binary &amp; Models</h3>
+          <label class="field">
+            <span>Basalt Executable (basalt.exe)</span>
+            <div class="input-with-btn">
+              <input id="set-basalt-bin" type="text" />
+              <button class="btn-chip" data-pick="exe" data-target="set-basalt-bin">Browse</button>
+            </div>
+          </label>
+          <label class="field">
+            <span>Basalt Working Directory</span>
+            <div class="input-with-btn">
+              <input id="set-basalt-root" type="text" />
+              <button class="btn-chip" data-pick="dir" data-target="set-basalt-root">Browse</button>
+            </div>
+          </label>
+          <label class="field">
+            <span>Model Directories (one per line)</span>
+            <div class="input-with-btn align-top">
+              <textarea id="set-models-dirs" rows="3"></textarea>
+              <button id="btn-add-model-dir" class="btn-chip">+ Folder</button>
+            </div>
+          </label>
+        </div>
+
+        <div class="settings-section">
+          <h3>Server Launch Options</h3>
+          <div class="field-row">
+            <label class="field">
+              <span>Host</span>
+              <input id="set-host" type="text" />
+            </label>
+            <label class="field">
+              <span>Port</span>
+              <input id="set-port" type="number" />
+            </label>
+            <label class="field">
+              <span>KV Cache</span>
+              <select id="set-kv">
+                <option value="auto">auto (recommended per model)</option>
+                <option value="int8">int8</option>
+                <option value="fp16">fp16</option>
+                <option value="nvfp4">nvfp4</option>
+                <option value="k8v4">k8v4</option>
+                <option value="k8v5">k8v5</option>
+                <option value="fp8">fp8</option>
+                <option value="">(model default)</option>
+              </select>
+            </label>
+          </div>
+          <div class="field-row">
+            <label class="field">
+              <span>Max Context</span>
+              <input id="set-max-context" type="number" />
+            </label>
+            <label class="field">
+              <span>Vision</span>
+              <select id="set-vision">
+                <option value="dynamic">dynamic</option>
+                <option value="off">off</option>
+                <option value="cpu">cpu</option>
+                <option value="0">GPU 0</option>
+              </select>
+            </label>
+          </div>
+          <label class="field">
+            <span>API Key File</span>
+            <input id="set-api-key-file" type="text" />
+          </label>
+          <label class="field">
+            <span>Hugging Face Token (optional, for gated repos)</span>
+            <input id="set-hf-token" type="password" placeholder="hf_..." autocomplete="off" />
+          </label>
+          <label class="field">
+            <span>Extra CLI Flags (optional)</span>
+            <input id="set-extra-args" type="text" placeholder="e.g. --max-running 2 --media-cache" />
+          </label>
+        </div>
+
+        <div class="settings-section">
+          <h3>Workspace &amp; Storage</h3>
+          <label class="checkbox-field">
+            <input id="set-auto-preview" type="checkbox" />
+            <span>Automatically open Preview window when an artifact is generated</span>
+          </label>
+          <label class="checkbox-field">
+            <input id="set-stop-on-exit" type="checkbox" />
+            <span>Stop managed Basalt server when closing Basalt Studio</span>
+          </label>
+          <div class="storage-row">
+            <div>
+              <div class="storage-label">Local Data Directory</div>
+              <code id="set-data-dir" class="storage-path"></code>
+            </div>
+            <button id="btn-open-data-dir" class="btn-chip">Open Folder</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-cancel-settings" class="btn-chip">Cancel</button>
+        <button id="btn-save-settings" class="btn-primary">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODEL HUB MODAL -->
+  <div id="hub-modal" class="modal-backdrop hidden">
+    <div class="modal modal-hub">
+      <div class="modal-header">
+        <div class="hub-header-left">
+          <h2>Basalt Model Hub</h2>
+          <div class="preview-tabs hub-tabs">
+            <button class="preview-tab active" data-hub-tab="browse">Browse &amp; Download</button>
+            <button class="preview-tab" data-hub-tab="installed">Installed <span id="hub-installed-count" class="hub-tab-count">0</span></button>
+            <button class="preview-tab" data-hub-tab="downloads">Downloads <span id="hub-dl-count" class="hub-tab-count hidden">0</span></button>
+          </div>
+        </div>
+        <button id="btn-close-hub" class="icon-btn">&times;</button>
+      </div>
+
+      <div class="hub-subbar">
+        <span class="hub-dest-label">Download directory: <code id="hub-models-dir"></code></span>
+        <span class="hub-hint">Downloads resume automatically if interrupted</span>
+      </div>
+
+      <!-- BROWSE TAB -->
+      <div id="hub-tab-browse" class="hub-browse">
+        <div class="hub-catalog-col">
+          <div class="hub-custom-repo">
+            <input id="hub-custom-repo-input" type="text" placeholder="Custom HF repo (e.g. jesdga/Qwen4-35B-A3B-Basalt)" />
+            <button id="btn-hub-custom-fetch" class="btn-chip sm">Fetch</button>
+          </div>
+          <div id="hub-catalog-list" class="hub-catalog-list"></div>
+        </div>
+        <div class="hub-packs-col">
+          <div id="hub-packs-header" class="hub-packs-header">
+            <div>
+              <h3 id="hub-selected-name">Select a model</h3>
+              <div id="hub-selected-meta" class="hub-selected-meta">Pick a Basalt model on the left to view available .basalt packs from Hugging Face.</div>
+            </div>
+            <a id="hub-hf-link" class="btn-chip sm hidden" href="#" target="_blank" rel="noopener">Open HF ↗</a>
+          </div>
+          <div id="hub-packs-list" class="hub-packs-list"></div>
+        </div>
+      </div>
+
+      <!-- INSTALLED TAB -->
+      <div id="hub-tab-installed" class="hub-pane hidden">
+        <div id="hub-installed-list" class="hub-list-stack"></div>
+      </div>
+
+      <!-- DOWNLOADS TAB -->
+      <div id="hub-tab-downloads" class="hub-pane hidden">
+        <div id="hub-downloads-list" class="hub-list-stack"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
