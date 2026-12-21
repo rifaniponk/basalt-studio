@@ -1925,6 +1925,34 @@ function renderApiModal(conn) {
   $("api-anthropic-url").value = conn.anthropic_base_url || "";
   $("api-model-id").value = conn.active_model || "";
 
+  // WSL / LAN bind status banner & LAN URL row
+  const wslBanner = $("api-wsl-banner");
+  const wslTitle = $("api-wsl-title");
+  const wslDesc = $("api-wsl-desc");
+  const wslBtn = $("btn-api-toggle-lan");
+  const lanRow = $("api-lan-row");
+
+  if (conn.exposed_lan) {
+    wslBanner.classList.add("enabled");
+    wslTitle.textContent = `WSL / LAN Access Enabled (${conn.bind_host}:${conn.port})`;
+    wslDesc.textContent = conn.lan_ip
+      ? `Reachable from WSL2 via 127.0.0.1:${conn.port} (mirrored) or ${conn.lan_ip}:${conn.port}`
+      : `Listening on all interfaces (${conn.bind_host}:${conn.port})`;
+    wslBtn.textContent = "Switch to 127.0.0.1 only";
+    if (conn.lan_openai_base_url) {
+      $("api-lan-openai-url").value = conn.lan_openai_base_url;
+      lanRow.classList.remove("hidden");
+    } else {
+      lanRow.classList.add("hidden");
+    }
+  } else {
+    wslBanner.classList.remove("enabled");
+    wslTitle.textContent = `Localhost Only (${conn.bind_host}:${conn.port})`;
+    wslDesc.textContent = "WSL2 agents may not reach 127.0.0.1-only Windows sockets. Switch to 0.0.0.0 to allow WSL2 & LAN.";
+    wslBtn.textContent = "Enable 0.0.0.0 (WSL / LAN)";
+    lanRow.classList.add("hidden");
+  }
+
   const keyInput = $("api-key-val");
   const keySrc = $("api-key-source");
   if (conn.api_key) {
@@ -1947,6 +1975,21 @@ function buildApiSnippet(tab, maskKey = true) {
   const oai = c.openai_base_url || "http://127.0.0.1:9191/v1";
   const anth = c.anthropic_base_url || "http://127.0.0.1:9191";
 
+  if (tab === "wsl") {
+    const wslOai = (c.exposed_lan && c.lan_openai_base_url) ? c.lan_openai_base_url : oai;
+    const wslAnth = (c.exposed_lan && c.lan_anthropic_base_url) ? c.lan_anthropic_base_url : anth;
+    return [
+      "# WSL2 bash / zsh (requires Host = 0.0.0.0 in Settings)",
+      `export OPENAI_BASE_URL="${wslOai}"`,
+      `export OPENAI_API_KEY="${key}"`,
+      `export OPENAI_MODEL="${model}"`,
+      "",
+      "# Or for Claude Code / Anthropic SDK in WSL2:",
+      `export ANTHROPIC_BASE_URL="${wslAnth}"`,
+      `export ANTHROPIC_API_KEY="${key}"`,
+      `export ANTHROPIC_MODEL="${model}"`,
+    ].join("\n");
+  }
   if (tab === "anthropic") {
     return [
       "# PowerShell (Claude Code / Anthropic SDK)",
@@ -2242,6 +2285,30 @@ function wireEvents() {
   $("btn-open-api").addEventListener("click", openApiModal);
   $("btn-close-api-modal").addEventListener("click", closeApiModal);
   $("btn-done-api-modal").addEventListener("click", closeApiModal);
+  $("btn-set-host-lan").addEventListener("click", () => {
+    const inp = $("set-host");
+    inp.value = inp.value.trim() === "0.0.0.0" ? "127.0.0.1" : "0.0.0.0";
+  });
+  $("btn-api-toggle-lan").addEventListener("click", async () => {
+    const nextHost = state.apiConn?.exposed_lan ? "127.0.0.1" : "0.0.0.0";
+    if (nextHost === "0.0.0.0" && !state.apiConn?.api_key) {
+      toast("Set an API Key File in Settings first (Basalt requires an API key for 0.0.0.0).", "error");
+      return;
+    }
+    state.settings = await api("/api/settings", {
+      method: "PUT",
+      body: JSON.stringify({ host: nextHost }),
+    });
+    toast(`Host updated to ${nextHost}. Restarting Basalt if managed...`, "info");
+    if (state.status?.managed) {
+      await startBasalt();
+    } else if (state.status?.online) {
+      toast("Restart your externally launched Basalt with --host " + nextHost + " to apply.", "info");
+    }
+    const conn = await api("/api/basalt/connection");
+    state.apiConn = conn;
+    renderApiModal(conn);
+  });
   $("btn-toggle-api-key").addEventListener("click", () => {
     state.apiKeyVisible = !state.apiKeyVisible;
     $("api-key-val").type = state.apiKeyVisible ? "text" : "password";

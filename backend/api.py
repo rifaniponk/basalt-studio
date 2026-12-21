@@ -27,7 +27,7 @@ basalt = BasaltManager(settings_store)
 model_hub = ModelHub(settings_store)
 engine_updater = EngineUpdater(settings_store, basalt)
 
-app = FastAPI(title="Basalt Studio", version="0.0.1")
+app = FastAPI(title="Basalt Studio", version="0.0.2")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -126,17 +126,18 @@ async def basalt_status() -> dict[str, Any]:
 
 @app.get("/api/basalt/connection")
 async def basalt_connection() -> dict[str, Any]:
-    """Return local endpoint URLs, active model ID, and API key for connecting local AI agents."""
+    """Return local & WSL/LAN endpoint URLs, active model ID, and API key for connecting local AI agents."""
     import asyncio
 
     s = settings_store.get()
-    host = str(s.get("host") or "127.0.0.1")
+    bind_host = str(s.get("host") or "127.0.0.1").strip()
+    connect_host = "127.0.0.1" if bind_host in ("0.0.0.0", "", "::") else bind_host
     port = int(s.get("port") or 9191)
 
     # Fast TCP check (<=150ms) so the modal opens instantaneously even when Basalt is offline
     port_open = False
     try:
-        _, writer = await asyncio.wait_for(asyncio.open_connection(host, port), timeout=0.15)
+        _, writer = await asyncio.wait_for(asyncio.open_connection(connect_host, port), timeout=0.15)
         writer.close()
         try:
             await writer.wait_closed()
@@ -148,6 +149,10 @@ async def basalt_connection() -> dict[str, Any]:
 
     st = await basalt.probe_status() if port_open else {"online": False, "state": "offline", "active_model": "", "local_models": basalt.discover_local_models()}
     base = basalt.base_url().rstrip("/")
+    lan_ip = basalt.detect_lan_ip()
+    exposed_lan = bind_host not in ("127.0.0.1", "localhost", "::1")
+    lan_base = f"http://{lan_ip}:{port}" if lan_ip else ""
+
     api_key = settings_store.read_api_key()
     if s.get("api_key_override"):
         key_source = "override"
@@ -167,9 +172,15 @@ async def basalt_connection() -> dict[str, Any]:
     return {
         "online": bool(st.get("online")),
         "state": st.get("state") or "offline",
+        "bind_host": bind_host,
+        "port": port,
+        "exposed_lan": exposed_lan,
+        "lan_ip": lan_ip,
         "base_url": base,
         "openai_base_url": f"{base}/v1",
         "anthropic_base_url": base,
+        "lan_openai_base_url": f"{lan_base}/v1" if lan_base else "",
+        "lan_anthropic_base_url": lan_base,
         "chat_completions_url": f"{base}/v1/chat/completions",
         "messages_url": f"{base}/v1/messages",
         "models_url": f"{base}/v1/models",

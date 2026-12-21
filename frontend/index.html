@@ -397,8 +397,11 @@
           <h3>Server Launch Options</h3>
           <div class="field-row">
             <label class="field">
-              <span>Host</span>
-              <input id="set-host" type="text" />
+              <span>Host (127.0.0.1 = local, 0.0.0.0 = WSL / LAN)</span>
+              <div class="input-with-btn">
+                <input id="set-host" type="text" />
+                <button id="btn-set-host-lan" type="button" class="btn-chip sm" title="Bind 0.0.0.0 for WSL2 and LAN access">0.0.0.0</button>
+              </div>
             </label>
             <label class="field">
               <span>Port</span>
@@ -593,6 +596,14 @@
         <button id="btn-close-api-modal" class="icon-btn">&times;</button>
       </div>
       <div class="modal-body">
+        <div id="api-wsl-banner" class="api-wsl-banner">
+          <div class="api-wsl-info">
+            <strong id="api-wsl-title">Bind mode</strong>
+            <span id="api-wsl-desc"></span>
+          </div>
+          <button id="btn-api-toggle-lan" class="btn-chip sm">Enable 0.0.0.0 (WSL / LAN)</button>
+        </div>
+
         <div class="api-fields">
           <div class="api-field-row">
             <label class="api-field-label">OpenAI Base URL <span class="api-field-hint">(Codex, Cline, OpenCode, Cursor, OpenAI SDK)</span></label>
@@ -607,6 +618,14 @@
             <div class="copy-input-group">
               <input id="api-anthropic-url" type="text" readonly />
               <button class="btn-chip sm" data-copy-target="api-anthropic-url">Copy</button>
+            </div>
+          </div>
+
+          <div id="api-lan-row" class="api-field-row hidden">
+            <label class="api-field-label">WSL / LAN OpenAI Base URL <span class="api-field-hint">(Windows host IP on local network)</span></label>
+            <div class="copy-input-group">
+              <input id="api-lan-openai-url" type="text" readonly />
+              <button class="btn-chip sm" data-copy-target="api-lan-openai-url">Copy</button>
             </div>
           </div>
 
@@ -633,6 +652,7 @@
             <div class="preview-tabs">
               <button class="preview-tab active" data-api-tab="openai">OpenAI / Env</button>
               <button class="preview-tab" data-api-tab="anthropic">Claude Code</button>
+              <button class="preview-tab" data-api-tab="wsl">WSL (bash)</button>
               <button class="preview-tab" data-api-tab="json">JSON</button>
               <button class="preview-tab" data-api-tab="curl">cURL</button>
             </div>

@@ -5,6 +5,7 @@ import collections
 import os
 import re
 import shlex
+import socket
 import subprocess
 import threading
 import time
@@ -48,11 +49,36 @@ class BasaltManager:
         with self._lock:
             self._logs.clear()
 
+    def bind_host(self) -> str:
+        s = self.settings_store.get()
+        return str(s.get("host") or "127.0.0.1").strip()
+
     def base_url(self) -> str:
         s = self.settings_store.get()
-        host = s.get("host") or "127.0.0.1"
+        host = self.bind_host()
+        client_host = "127.0.0.1" if host in ("0.0.0.0", "", "::") else host
         port = int(s.get("port") or 9191)
-        return f"http://{host}:{port}"
+        return f"http://{client_host}:{port}"
+
+    @staticmethod
+    def detect_lan_ip() -> str:
+        """Best-effort local IPv4 address for WSL2 / LAN clients (sends no packets)."""
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+                s.connect(("10.255.255.255", 1))
+                ip = s.getsockname()[0]
+                if ip and not ip.startswith(("127.", "169.254.", "0.")):
+                    return ip
+        except OSError:
+            pass
+        try:
+            for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+                ip = info[4][0]
+                if ip and not ip.startswith(("127.", "169.254.", "0.")):
+                    return ip
+        except OSError:
+            pass
+        return ""
 
     def auth_headers(self) -> dict[str, str]:
         key = self.settings_store.read_api_key()
@@ -185,6 +211,11 @@ class BasaltManager:
             cmd += ["--max-context", str(max_context)]
         if api_key_file and Path(api_key_file).is_file():
             cmd += ["--api-key-file", api_key_file]
+        elif host not in ("127.0.0.1", "localhost", "::1"):
+            raise ValueError(
+                f"Basalt requires an API key file when binding to {host}. "
+                "Set an API Key File in Settings before enabling WSL/LAN access."
+            )
         if vision and vision.lower() != "off":
             cmd += ["--vision", vision]
         if extra_args:

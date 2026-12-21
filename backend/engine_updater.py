@@ -307,7 +307,7 @@ class EngineUpdater:
         zip_p = tools_dir / f"uv-{triple}.zip"
         try:
             with httpx.Client(timeout=60.0, follow_redirects=True) as client:
-                r = client.get(url, headers={"User-Agent": "BasaltStudio/0.0.1"})
+                r = client.get(url, headers={"User-Agent": "BasaltStudio/0.0.2"})
                 r.raise_for_status()
                 zip_p.write_bytes(r.content)
             with zipfile.ZipFile(zip_p, "r") as zf:

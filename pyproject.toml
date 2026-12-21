@@ -1,6 +1,6 @@
 [project]
 name = "basalt-wrapper"
-version = "0.0.1"
+version = "0.0.2"
 description = "Basalt Studio — Desktop workspace for Basalt local LLM engine with live preview and local conversation storage"
 requires-python = ">=3.12"
 dependencies = [
