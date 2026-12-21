@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 from backend.artifacts import extract_artifacts
 from backend.basalt_manager import BasaltManager
 from backend.config import DATA_DIR, FRONTEND_DIR, PREVIEWS_DIR, SettingsStore
+from backend.engine_updater import EngineUpdater
 from backend.model_hub import ModelHub
 from backend.storage import Storage
 
@@ -24,6 +25,7 @@ settings_store = SettingsStore()
 storage = Storage()
 basalt = BasaltManager(settings_store)
 model_hub = ModelHub(settings_store)
+engine_updater = EngineUpdater(settings_store, basalt)
 
 app = FastAPI(title="Basalt Studio", version="0.1.0")
 app.add_middleware(
@@ -93,6 +95,10 @@ class DownloadStartRequest(BaseModel):
 
 class ModelDeleteRequest(BaseModel):
     model_path: str
+
+
+class EngineInstallRequest(BaseModel):
+    mode: str = "prebuilt"  # prebuilt | source
 
 
 # ---------- Settings ----------
@@ -167,6 +173,28 @@ def basalt_logs_clear() -> dict[str, Any]:
 @app.get("/api/basalt/doctor")
 def basalt_doctor() -> dict[str, Any]:
     return basalt.run_doctor()
+
+
+# ---------- Basalt Engine Version Checker & One-Click Installer/Updater ----------
+@app.get("/api/engine/check")
+async def engine_check(force: bool = Query(False)) -> dict[str, Any]:
+    return await engine_updater.check(force=force)
+
+
+@app.get("/api/engine/job")
+def engine_job() -> dict[str, Any]:
+    return {"job": engine_updater.get_job()}
+
+
+@app.post("/api/engine/install")
+def engine_install(req: EngineInstallRequest) -> dict[str, Any]:
+    mode = "source" if req.mode == "source" else "prebuilt"
+    return engine_updater.start_install(mode=mode)
+
+
+@app.post("/api/engine/cancel")
+def engine_cancel() -> dict[str, Any]:
+    return engine_updater.cancel()
 
 
 # ---------- Model Hub & Hugging Face Downloader ----------

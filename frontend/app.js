@@ -33,6 +33,10 @@ const state = {
   hubPacksError: "",
   downloads: [],
   completedNotified: new Set(),
+  engineInfo: null,
+  engineModalOpen: false,
+  engineBannerDismissed: false,
+  engineJobPollTimer: null,
 };
 
 // ---------- Helpers ----------
@@ -289,11 +293,29 @@ function renderEngineStatus(st) {
   sleepBtn.disabled = !st.online;
   sleepBtn.title = st.state === "sleeping" ? "Wake GPU" : "Sleep GPU";
 
-  // Welcome screen offline banner
+  // Welcome screen offline / not-installed banner
   if (!st.online && !st.managed) {
     offlineBanner.classList.remove("hidden");
-    const sel = state.settings?.selected_model_path?.split(/[\\/]/).pop() || "your model";
-    $("offline-banner-sub").textContent = `Ready to launch ${sel} on ${st.base_url}`;
+    const installed = state.engineInfo ? state.engineInfo.installed : true;
+    const bannerBtn = $("btn-banner-start");
+    if (!installed) {
+      offlineBanner.querySelector("strong").textContent = "Basalt engine is not installed yet";
+      const lat = state.engineInfo?.latest_version ? ` (${state.engineInfo.latest_version})` : "";
+      $("offline-banner-sub").textContent = `Click to install Basalt${lat} automatically — no manual GitHub setup required.`;
+      bannerBtn.textContent = `Install Basalt${lat}`;
+      bannerBtn.dataset.mode = "install";
+    } else if ((st.local_models || []).length === 0) {
+      offlineBanner.querySelector("strong").textContent = "No .basalt models downloaded yet";
+      $("offline-banner-sub").textContent = "Open the Model Hub to download Qwen4, Mistral 5 Nano, Gemma 4, or Muse Glimmer 1.5.";
+      bannerBtn.textContent = "Download a Model";
+      bannerBtn.dataset.mode = "hub";
+    } else {
+      offlineBanner.querySelector("strong").textContent = "Basalt engine is currently offline";
+      const sel = state.settings?.selected_model_path?.split(/[\\/]/).pop() || (st.local_models[0]?.filename) || "your model";
+      $("offline-banner-sub").textContent = `Ready to launch ${sel} on ${st.base_url}`;
+      bannerBtn.textContent = "Start Basalt Now";
+      bannerBtn.dataset.mode = "start";
+    }
   } else {
     offlineBanner.classList.add("hidden");
   }
@@ -1673,6 +1695,199 @@ function renderDownloadsTab() {
   });
 }
 
+// ---------- Basalt Engine Version Checker & One-Click Installer/Updater ----------
+async function checkEngineUpdates(force = false) {
+  try {
+    const info = await api(`/api/engine/check?force=${force ? "true" : "false"}`);
+    state.engineInfo = info;
+    renderEngineUpdateUI(info);
+    if (state.status) renderEngineStatus(state.status);
+    if (info.job && info.job.status === "running") {
+      startEngineJobPolling();
+    }
+    return info;
+  } catch (err) {
+    console.error("engine check failed:", err);
+    return null;
+  }
+}
+
+function renderEngineUpdateUI(info) {
+  if (!info) return;
+  const chip = $("btn-engine-version");
+  const banner = $("engine-update-banner");
+  const badge = $("update-banner-badge");
+  const bannerText = $("update-banner-text");
+  const bannerInstallBtn = $("btn-banner-install-engine");
+
+  // Sidebar version chip
+  chip.classList.remove("has-update", "missing");
+  if (!info.installed) {
+    chip.textContent = "Install";
+    chip.classList.add("missing");
+    chip.title = "Basalt Engine not installed — click to install automatically";
+  } else if (info.update_available) {
+    chip.textContent = `${info.installed_version} → ${info.latest_version}`;
+    chip.classList.add("has-update");
+    chip.title = `Update available: ${info.latest_version} — click to update`;
+  } else {
+    chip.textContent = info.installed_version || "Engine";
+    chip.title = `Basalt ${info.installed_version || ""} (${info.install_mode}) — click to check updates`;
+  }
+
+  // Top notice banner (shown when missing or update available, unless dismissed)
+  if (!state.engineBannerDismissed && !info.installed) {
+    banner.classList.remove("hidden");
+    banner.classList.add("missing");
+    badge.textContent = "Setup";
+    badge.className = "hub-badge amber";
+    const lat = info.latest_version ? ` (${info.latest_version})` : "";
+    bannerText.textContent = `Basalt Engine isn't installed yet. Install the official release${lat} with one click — then download a model to start chatting.`;
+    bannerInstallBtn.textContent = `Install Basalt${lat}`;
+  } else if (!state.engineBannerDismissed && info.update_available) {
+    banner.classList.remove("hidden", "missing");
+    badge.textContent = "Update";
+    badge.className = "hub-badge accent";
+    bannerText.textContent = `New Basalt Engine release available: ${info.installed_version} → ${info.latest_version}${info.asset_size_mb ? ` (${info.asset_size_mb} MiB)` : ""}`;
+    bannerInstallBtn.textContent = `Update to ${info.latest_version}`;
+  } else {
+    banner.classList.add("hidden");
+  }
+
+  // Modal details
+  const statusPill = $("engine-modal-status-pill");
+  if (!info.installed) {
+    statusPill.textContent = "Not Installed";
+    statusPill.className = "hub-badge amber";
+  } else if (info.update_available) {
+    statusPill.textContent = `Update Available (${info.latest_version})`;
+    statusPill.className = "hub-badge accent";
+  } else {
+    statusPill.textContent = "Up to Date";
+    statusPill.className = "hub-badge green";
+  }
+
+  $("eng-installed-ver").textContent = info.installed ? (info.installed_version || "Installed") : "Not Installed";
+  const modeText = info.install_mode === "source_git"
+    ? `Source git (${info.git_branch || "main"} @ ${info.git_commit || "?"}) · ${info.basalt_root}`
+    : info.install_mode === "prebuilt"
+      ? `Prebuilt release · ${info.basalt_root}`
+      : `Will install to ${info.managed_install_dir}`;
+  $("eng-installed-meta").textContent = modeText;
+
+  $("eng-latest-ver").textContent = info.latest_version || (info.remote_error ? "Offline" : "Unknown");
+  $("eng-latest-meta").textContent = info.remote_error
+    ? `Could not reach GitHub: ${info.remote_error}`
+    : (info.asset_name ? `${info.asset_name} (${info.asset_size_mb} MiB)` : "jesdga95/basalt");
+
+  const relLink = $("eng-release-link");
+  if (info.release_url) {
+    relLink.href = info.release_url;
+    relLink.classList.remove("hidden");
+  }
+
+  const prebuiltLbl = $("lbl-eng-install-prebuilt");
+  if (!info.installed) {
+    prebuiltLbl.textContent = `Install Basalt ${info.latest_version || "Latest"} (Prebuilt)`;
+  } else if (info.update_available) {
+    prebuiltLbl.textContent = `Update to ${info.latest_version} (Prebuilt)`;
+  } else {
+    prebuiltLbl.textContent = `Reinstall ${info.latest_version || "Latest"} (Prebuilt)`;
+  }
+
+  $("btn-eng-rebuild-source").classList.toggle("hidden", !info.can_build_source);
+
+  const notesWrap = $("eng-notes-wrap");
+  if (info.release_notes) {
+    $("eng-release-notes").textContent = info.release_notes;
+    notesWrap.classList.remove("hidden");
+  } else {
+    notesWrap.classList.add("hidden");
+  }
+
+  if (info.job) {
+    renderEngineJob(info.job);
+  }
+}
+
+function renderEngineJob(job) {
+  const panel = $("eng-job-panel");
+  if (!job) {
+    panel.classList.add("hidden");
+    return;
+  }
+  panel.classList.remove("hidden");
+  $("eng-job-stage").textContent = job.stage || job.status;
+  const speedPart = job.speed_mb_s > 0 ? ` · ${job.speed_mb_s} MB/s` : "";
+  $("eng-job-stats").textContent = `${Math.round(job.percent || 0)}%${speedPart}`;
+
+  const fill = $("eng-job-fill");
+  fill.style.width = `${Math.max(0, Math.min(100, job.percent || 0))}%`;
+  fill.classList.toggle("done", job.status === "completed");
+  fill.classList.toggle("error", job.status === "error");
+
+  const isRunning = job.status === "running";
+  $("btn-eng-cancel").classList.toggle("hidden", !isRunning);
+  $("btn-eng-install-prebuilt").disabled = isRunning;
+  $("btn-eng-rebuild-source").disabled = isRunning;
+
+  const logEl = $("eng-job-log");
+  logEl.textContent = (job.logs || []).join("\n");
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+async function openEngineModal(forceCheck = false) {
+  state.engineModalOpen = true;
+  $("engine-modal").classList.remove("hidden");
+  await checkEngineUpdates(forceCheck);
+}
+
+function closeEngineModal() {
+  state.engineModalOpen = false;
+  $("engine-modal").classList.add("hidden");
+}
+
+async function triggerEngineInstall(mode = "prebuilt") {
+  state.engineModalOpen = true;
+  $("engine-modal").classList.remove("hidden");
+  try {
+    const job = await api("/api/engine/install", {
+      method: "POST",
+      body: JSON.stringify({ mode }),
+    });
+    renderEngineJob(job);
+    toast(mode === "source" ? "Pulling & rebuilding Basalt from source..." : "Downloading & installing Basalt Engine...", "info");
+    startEngineJobPolling();
+  } catch (err) {
+    toast(`Engine install failed: ${err.message}`, "error");
+  }
+}
+
+function startEngineJobPolling() {
+  if (state.engineJobPollTimer) clearInterval(state.engineJobPollTimer);
+  state.engineJobPollTimer = setInterval(async () => {
+    try {
+      const res = await api("/api/engine/job");
+      const job = res.job;
+      if (!job) return;
+      renderEngineJob(job);
+      if (job.status !== "running") {
+        clearInterval(state.engineJobPollTimer);
+        state.engineJobPollTimer = null;
+        if (job.status === "completed") {
+          toast(job.stage || "Basalt Engine ready!", "success");
+          await loadSettings();
+          await checkEngineUpdates(false);
+          $("model-select").dataset.sig = "";
+          await refreshStatus();
+        } else if (job.status === "error") {
+          toast(`Engine install error: ${job.error}`, "error");
+        }
+      }
+    } catch {}
+  }, 600);
+}
+
 // ---------- Splitter Resize ----------
 function initSplitter() {
   const splitter = $("splitter");
@@ -1729,7 +1944,35 @@ function wireEvents() {
     else if (state.status?.online) toast("Connected to externally launched Basalt server", "info");
     else startBasalt();
   });
-  $("btn-banner-start").addEventListener("click", () => startBasalt());
+  $("btn-banner-start").addEventListener("click", () => {
+    const mode = $("btn-banner-start").dataset.mode || "start";
+    if (mode === "install") triggerEngineInstall("prebuilt");
+    else if (mode === "hub") openHubModal("browse");
+    else startBasalt();
+  });
+
+  // Engine Manager & Update Notice
+  $("btn-engine-version").addEventListener("click", () => openEngineModal(false));
+  $("btn-close-engine-modal").addEventListener("click", closeEngineModal);
+  $("btn-banner-install-engine").addEventListener("click", () => triggerEngineInstall("prebuilt"));
+  $("btn-banner-engine-details").addEventListener("click", () => openEngineModal(false));
+  $("btn-banner-dismiss").addEventListener("click", () => {
+    state.engineBannerDismissed = true;
+    $("engine-update-banner").classList.add("hidden");
+  });
+  $("btn-eng-install-prebuilt").addEventListener("click", () => triggerEngineInstall("prebuilt"));
+  $("btn-eng-rebuild-source").addEventListener("click", () => triggerEngineInstall("source"));
+  $("btn-eng-recheck").addEventListener("click", async () => {
+    toast("Checking GitHub for latest Basalt release...", "info");
+    const info = await checkEngineUpdates(true);
+    if (info && !info.remote_error) {
+      toast(info.update_available ? `Update available: ${info.latest_version}` : `Up to date (${info.latest_version})`, "success");
+    }
+  });
+  $("btn-eng-cancel").addEventListener("click", async () => {
+    await api("/api/engine/cancel", { method: "POST" });
+    toast("Engine install cancelled", "info");
+  });
   $("btn-launch-model").addEventListener("click", () => startBasalt($("model-select").value));
   $("btn-engine-sleep").addEventListener("click", async () => {
     const endpoint = state.status?.state === "sleeping" ? "/api/basalt/wake" : "/api/basalt/sleep";
@@ -1931,6 +2174,8 @@ async function init() {
   scheduleStatusPoll();
   setInterval(pollLogs, 1200);
   setInterval(pollDownloads, 1000);
+  // Check Basalt Engine version against GitHub Releases on first load
+  checkEngineUpdates(false);
 }
 
 init();

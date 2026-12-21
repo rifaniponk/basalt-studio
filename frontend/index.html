@@ -59,7 +59,10 @@
             <span id="engine-dot" class="status-dot offline"></span>
             <span id="engine-status-text" class="engine-status-text">Offline</span>
           </div>
-          <span id="engine-speed-badge" class="engine-speed hidden">0 t/s</span>
+          <div class="engine-top-right">
+            <span id="engine-speed-badge" class="engine-speed hidden">0 t/s</span>
+            <button id="btn-engine-version" class="engine-ver-chip" title="Check for Basalt Engine updates / install">Engine</button>
+          </div>
         </div>
         <div id="engine-model-label" class="engine-model-label" title="">No model active</div>
         <div class="engine-card-btns">
@@ -142,6 +145,19 @@
             </div>
           </div>
         </header>
+
+        <!-- ENGINE INSTALL / UPDATE NOTICE BANNER -->
+        <div id="engine-update-banner" class="update-banner hidden">
+          <div class="update-banner-left">
+            <span id="update-banner-badge" class="hub-badge accent">Update</span>
+            <span id="update-banner-text" class="update-banner-text"></span>
+          </div>
+          <div class="update-banner-actions">
+            <button id="btn-banner-install-engine" class="btn-primary sm">Update Now</button>
+            <button id="btn-banner-engine-details" class="btn-chip sm">Details</button>
+            <button id="btn-banner-dismiss" class="icon-btn sm" title="Dismiss">&times;</button>
+          </div>
+        </div>
 
         <!-- SAMPLING / SYSTEM PROMPT POPOVER -->
         <div id="params-popover" class="popover hidden">
@@ -502,6 +518,62 @@
       <!-- DOWNLOADS TAB -->
       <div id="hub-tab-downloads" class="hub-pane hidden">
         <div id="hub-downloads-list" class="hub-list-stack"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ENGINE INSTALL / UPDATE MODAL -->
+  <div id="engine-modal" class="modal-backdrop hidden">
+    <div class="modal modal-engine">
+      <div class="modal-header">
+        <div class="hub-header-left">
+          <h2>Basalt Engine Manager</h2>
+          <span id="engine-modal-status-pill" class="hub-badge">Checking...</span>
+        </div>
+        <button id="btn-close-engine-modal" class="icon-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="engine-info-grid">
+          <div class="engine-info-box">
+            <div class="engine-info-label">Installed Engine</div>
+            <div id="eng-installed-ver" class="engine-info-val">—</div>
+            <div id="eng-installed-meta" class="engine-info-sub">Checking local installation...</div>
+          </div>
+          <div class="engine-info-box">
+            <div class="engine-info-label">Latest GitHub Release</div>
+            <div id="eng-latest-ver" class="engine-info-val">—</div>
+            <div id="eng-latest-meta" class="engine-info-sub">jesdga95/basalt</div>
+          </div>
+        </div>
+
+        <div class="engine-modal-actions">
+          <button id="btn-eng-install-prebuilt" class="btn-primary">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span id="lbl-eng-install-prebuilt">Install Prebuilt Release</span>
+          </button>
+          <button id="btn-eng-rebuild-source" class="btn-chip hidden">
+            <span>⚙ Pull &amp; Rebuild from Source</span>
+          </button>
+          <button id="btn-eng-recheck" class="btn-chip">Check Again</button>
+          <a id="eng-release-link" class="btn-chip hidden" href="https://github.com/jesdga95/basalt/releases" target="_blank" rel="noopener">GitHub ↗</a>
+        </div>
+
+        <div id="eng-job-panel" class="eng-job-panel hidden">
+          <div class="eng-job-top">
+            <span id="eng-job-stage" class="eng-job-stage">Preparing...</span>
+            <div class="eng-job-top-right">
+              <span id="eng-job-stats" class="eng-job-stats">0%</span>
+              <button id="btn-eng-cancel" class="btn-danger-chip hidden">Cancel</button>
+            </div>
+          </div>
+          <div class="progress-track"><div id="eng-job-fill" class="progress-fill" style="width:0%"></div></div>
+          <pre id="eng-job-log" class="eng-job-log"></pre>
+        </div>
+
+        <div id="eng-notes-wrap" class="eng-notes-wrap hidden">
+          <div class="engine-info-label">Latest Release Highlights</div>
+          <pre id="eng-release-notes" class="eng-release-notes"></pre>
+        </div>
       </div>
     </div>
   </div>

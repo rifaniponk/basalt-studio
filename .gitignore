@@ -4,8 +4,10 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 
-# Local user data, conversations, previews, logs, and settings (may contain API keys / HF tokens)
+# Local user data, managed engine binaries, conversations, previews, logs, and settings
 data/
+engine/
+models/
 *.log
 *.db
 *.db-shm

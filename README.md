@@ -9,6 +9,10 @@ Built with **Python**, **FastAPI**, and **Microsoft Edge WebView2** (`pywebview`
 ## Features
 
 - **Native Desktop Workspace**: Runs in a lightweight Edge WebView2 window with a dark UI, custom app/taskbar icon, and zero Electron bloat.
+- **One-Click Basalt Engine Installer & Auto-Updater**:
+  - Automatically checks GitHub Releases (`jesdga95/basalt`) on startup and notifies you if Basalt isn't installed yet or if a newer release is available.
+  - Brand-new users can install the official prebuilt Windows release (`basalt-vX.Y.Z-windows-x64.zip` / `arm64`) and its `.venv` with one click right inside Basalt Studio — no manual GitHub setup needed.
+  - Existing source-build users also get a **Pull & Rebuild from Source** option alongside prebuilt updates.
 - **Basalt Engine Lifecycle & Model Switcher**:
   - Auto-discovers `.basalt` packs across your configured model directories.
   - One-click **Start**, **Stop**, **Load / Switch Model**, **Sleep / Wake GPU**, live **Engine Console** logs, and `basalt doctor` diagnostics — or attaches automatically if Basalt is already running.
@@ -32,7 +36,7 @@ Built with **Python**, **FastAPI**, and **Microsoft Edge WebView2** (`pywebview`
 
 - **Windows 10 / 11** with Microsoft Edge WebView2 Runtime (pre-installed on Windows 11)
 - **Python 3.12+** and **[uv](https://docs.astral.sh/uv/)**
-- A working **[Basalt](https://github.com/jesdga95/basalt)** installation (`basalt.exe`) and an NVIDIA Blackwell GPU
+- An **NVIDIA Blackwell GPU** (with NVIDIA R580+ driver & CUDA 13 runtime/cuBLAS) — Basalt itself can be installed automatically from inside Basalt Studio!
 
 ---
 
@@ -87,6 +91,7 @@ basalt-wrapper/
 │   ├── artifacts.py           # Auto-detection of HTML, SVG, Mermaid, and React artifacts
 │   ├── basalt_manager.py      # Basalt process lifecycle, model discovery, live telemetry
 │   ├── config.py              # Settings persistence & defaults
+│   ├── engine_updater.py      # Startup version checker, one-click prebuilt installer & source updater
 │   ├── model_hub.py           # Official catalog, HF repo tree listing, resumable downloader
 │   └── storage.py             # SQLite + JSON conversation storage & preview HTML builder
 ├── frontend/
